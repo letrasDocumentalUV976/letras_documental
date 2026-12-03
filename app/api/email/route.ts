@@ -1,7 +1,10 @@
+import { getSession, unauthorizedResponse } from "@/services/auth/session";
 import { NextResponse } from "next/server";
 import { sendOverdueLoanEmail } from "@/services/email/resend.service";
 
 export async function POST(req: Request) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   const { email, studentName, bookTitle, returnDate } = await req.json();
 
   if (!email) {

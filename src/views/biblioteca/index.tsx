@@ -7,15 +7,13 @@ import SelectField from "@/component/SelectField/SelectField";
 import { Book } from "@/types";
 import {
   fetchBooks,
-  fetchLoans,
   selectBooks,
   selectBooksStatus,
-  selectLoans,
-  selectLoansStatus,
   useV1Dispatch,
   useV1Selector,
 } from "@/store";
-import React, { useEffect, useMemo } from "react";
+import { fetchLoanedBookIdsRequest } from "@/store/api/booksApi";
+import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import Loading from "@/component/Loader/Loader";
 import Empty from "@/component/Empty/Empty";
@@ -24,16 +22,20 @@ const Index = () => {
   const dispatch = useV1Dispatch();
   const books = useV1Selector(selectBooks);
   const booksStatus = useV1Selector(selectBooksStatus);
-  const loans = useV1Selector(selectLoans);
-  const loansStatus = useV1Selector(selectLoansStatus);
+  const [loanedIds, setLoanedIds] = useState<string[]>([]);
   const { register, watch, setValue } = useForm();
 
   useEffect(() => {
     setValue("search", "");
     setValue("shelf", "");
     if (booksStatus === "idle") dispatch(fetchBooks());
-    if (loansStatus === "idle") dispatch(fetchLoans());
-  }, [dispatch, setValue, booksStatus, loansStatus]);
+  }, [dispatch, setValue, booksStatus]);
+
+  useEffect(() => {
+    fetchLoanedBookIdsRequest()
+      .then(setLoanedIds)
+      .catch(() => setLoanedIds([]));
+  }, []);
 
   const shelfOptions = SHELF_OPTIONS;
 
@@ -47,15 +49,7 @@ const Index = () => {
     return matchesSearch && matchesShelf;
   });
 
-  const loanedBookIds = useMemo(
-    () =>
-      new Set(
-        loans
-          .filter((loan) => loan.status === "Loaned")
-          .map((loan) => loan.book.id)
-      ),
-    [loans]
-  );
+  const loanedBookIds = useMemo(() => new Set(loanedIds), [loanedIds]);
 
   if (booksStatus === "loading" || booksStatus === "idle") {
     return <Loading />;

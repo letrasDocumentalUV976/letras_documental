@@ -1,6 +1,9 @@
+import { getSession, unauthorizedResponse } from "@/services/auth/session";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   try {
     const { file } = await request.json();
     const formData = new FormData();

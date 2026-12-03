@@ -1,3 +1,4 @@
+import { getSession, unauthorizedResponse } from "@/services/auth/session";
 import { sendUserInvitationEmail } from "@/services/email/resend.service";
 import { deleteInvitation } from "@/services/firebase/invitations.service";
 import {
@@ -10,6 +11,8 @@ import { errorResponse, successResponse } from "@/services/http/apiResponse";
 import { UserInviteInput } from "@/types";
 
 export async function GET(request: Request) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   const email = new URL(request.url).searchParams.get("email");
 
   try {
@@ -27,6 +30,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   let token: string | undefined;
 
   try {

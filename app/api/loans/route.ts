@@ -1,8 +1,11 @@
+import { getSession, unauthorizedResponse } from "@/services/auth/session";
 import { createLoan, getLoans } from "@/services/firebase/loans.service";
 import { errorResponse, successResponse } from "@/services/http/apiResponse";
 import { LoanInput } from "@/types";
 
 export async function GET() {
+  if (!(await getSession())) return unauthorizedResponse();
+
   try {
     const loans = await getLoans();
     return successResponse(loans, "Loans retrieved successfully");
@@ -12,6 +15,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   try {
     const payload = (await request.json()) as LoanInput;
     const loan = await createLoan(payload);

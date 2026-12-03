@@ -1,3 +1,4 @@
+import { getSession, unauthorizedResponse } from "@/services/auth/session";
 import { createMovie, getMovies } from "@/services/firebase/movies.service";
 import { errorResponse, successResponse } from "@/services/http/apiResponse";
 import { MovieInput } from "@/types";
@@ -12,6 +13,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   try {
     const payload = (await request.json()) as MovieInput;
     const movie = await createMovie(payload);
