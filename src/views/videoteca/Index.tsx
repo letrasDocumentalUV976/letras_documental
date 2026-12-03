@@ -54,7 +54,11 @@ const Index = () => {
       {filteredMovies.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredMovies.map((movie: Movie) => (
-            <CardMovie key={movie.id} movie={movie} />
+            <CardMovie
+              key={movie.id}
+              movie={movie}
+              href={`/videos/${movie.id}`}
+            />
           ))}
         </div>
       ) : (

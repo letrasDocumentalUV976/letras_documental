@@ -12,7 +12,15 @@ import { useEffect, useState } from "react";
 import { IoArrowBack } from "react-icons/io5";
 import Loading from "@/component/Loader/Loader";
 
-const Index = () => {
+interface IndexProps {
+  backHref?: string;
+  backLabel?: string;
+}
+
+const Index = ({
+  backHref = "/library",
+  backLabel = "Volver a Biblioteca",
+}: IndexProps) => {
   const dispatch = useV1Dispatch();
   const books = useV1Selector(selectBooks);
   const params = useParams();
@@ -45,11 +53,11 @@ const Index = () => {
   return (
     <div className="mx-auto w-full max-w-7xl p-5">
       <Link
-        href="/library"
+        href={backHref}
         className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-gray-500 transition-colors hover:text-primary"
       >
         <IoArrowBack size={16} />
-        Volver a Biblioteca
+        {backLabel}
       </Link>
 
       {!book ? (

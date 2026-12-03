@@ -69,17 +69,15 @@ const CardBook = ({ book, href, actions, unavailable }: CardBookProps) => {
     </>
   );
 
-  if (href) {
-    return (
-      <Link href={href} className={className}>
-        {content}
-      </Link>
-    );
-  }
-
   return (
     <div className={className}>
-      {content}
+      {href ? (
+        <Link href={href} className="flex flex-1 flex-col">
+          {content}
+        </Link>
+      ) : (
+        content
+      )}
       {actions && (
         <div className="flex items-center justify-end gap-2 border-t border-gray-100 p-3">
           {actions}
