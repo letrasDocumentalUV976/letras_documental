@@ -49,7 +49,24 @@ export const mapAuthError = (error: unknown): string => {
   return "Error al iniciar sesión";
 };
 
+// Mientras se crea la cookie de sesión, el listener de Firebase debe esperar
+// para no confundir "cookie aún no creada" con "cookie inválida".
+let pendingSignIn: Promise<unknown> | null = null;
+
 export const signIn = async (
+  email: string,
+  password: string
+): Promise<PublicUser> => {
+  const attempt = signInAndCreateSession(email, password);
+  pendingSignIn = attempt;
+  try {
+    return await attempt;
+  } finally {
+    if (pendingSignIn === attempt) pendingSignIn = null;
+  }
+};
+
+const signInAndCreateSession = async (
   email: string,
   password: string
 ): Promise<PublicUser> => {
@@ -69,14 +86,41 @@ export const signIn = async (
   return toPublicUser(credential.user);
 };
 
+const clearServerSession = () =>
+  fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
+
 export const signOutUser = async () => {
-  await signOut(auth);
-  await fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
+  try {
+    await clearServerSession();
+  } finally {
+    await signOut(auth);
+  }
 };
 
+/**
+ * Mantiene sincronizadas la sesión de Firebase (navegador) y la cookie de
+ * sesión (servidor): si una de las dos falta o es inválida, se cierran ambas.
+ */
 export const subscribeToAuthChanges = (
   callback: (user: PublicUser | null) => void
 ) =>
   onAuthStateChanged(auth, async (user) => {
-    callback(user ? await toPublicUser(user) : null);
+    if (!user) {
+      await clearServerSession();
+      callback(null);
+      return;
+    }
+
+    if (pendingSignIn) await pendingSignIn.catch(() => {});
+    if (auth.currentUser?.uid !== user.uid) return;
+
+    const response = await fetch("/api/auth/session").catch(() => null);
+    if (response?.status === 401) {
+      // La cookie expiró o fue revocada: se cierra también en el navegador.
+      // onAuthStateChanged volverá a dispararse con null.
+      await signOut(auth);
+      return;
+    }
+
+    callback(await toPublicUser(user));
   });

@@ -1,3 +1,4 @@
+import { getSession, unauthorizedResponse } from "@/services/auth/session";
 import {
   createStudent,
   getStudents,
@@ -6,6 +7,8 @@ import { errorResponse, successResponse } from "@/services/http/apiResponse";
 import { StudentInput } from "@/types";
 
 export async function GET() {
+  if (!(await getSession())) return unauthorizedResponse();
+
   try {
     const students = await getStudents();
     return successResponse(students, "Students retrieved successfully");
@@ -15,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   try {
     const payload = (await request.json()) as StudentInput;
     const student = await createStudent(payload);

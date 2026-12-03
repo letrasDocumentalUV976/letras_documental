@@ -5,6 +5,9 @@ const BOOKS_ENDPOINT = "/api/books";
 
 export const fetchBooksRequest = () => requestJson<Book[]>(BOOKS_ENDPOINT);
 
+export const fetchLoanedBookIdsRequest = () =>
+  requestJson<string[]>(`${BOOKS_ENDPOINT}/loaned`);
+
 export const createBookRequest = (input: BookInput) =>
   requestJson<Book>(BOOKS_ENDPOINT, {
     method: "POST",

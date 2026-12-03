@@ -1,3 +1,4 @@
+import { getSession, unauthorizedResponse } from "@/services/auth/session";
 import { createBook, getBooks } from "@/services/firebase/books.service";
 import { errorResponse, successResponse } from "@/services/http/apiResponse";
 import { BookInput } from "@/types";
@@ -12,6 +13,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   try {
     const payload = (await request.json()) as BookInput;
     const book = await createBook(payload);

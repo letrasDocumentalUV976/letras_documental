@@ -1,3 +1,4 @@
+import { getSession, unauthorizedResponse } from "@/services/auth/session";
 import {
   deleteLoan,
   getLoanById,
@@ -11,6 +12,8 @@ interface RouteContext {
 }
 
 export async function GET(_request: Request, { params }: RouteContext) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   const { id } = await params;
   try {
     const loan = await getLoanById(id);
@@ -22,6 +25,8 @@ export async function GET(_request: Request, { params }: RouteContext) {
 }
 
 export async function PUT(request: Request, { params }: RouteContext) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   const { id } = await params;
   try {
     const payload = (await request.json()) as Partial<LoanInput>;
@@ -33,6 +38,8 @@ export async function PUT(request: Request, { params }: RouteContext) {
 }
 
 export async function DELETE(_request: Request, { params }: RouteContext) {
+  if (!(await getSession())) return unauthorizedResponse();
+
   const { id } = await params;
   try {
     await deleteLoan(id);
