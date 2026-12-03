@@ -1,5 +1,6 @@
 "use client";
 
+import { getShelf } from "@/constants/shelves";
 import Location from "@/component/Location/Location";
 import { fetchBooks, selectBooks, useV1Dispatch, useV1Selector } from "@/store";
 import { Book } from "@/types";
@@ -145,8 +146,8 @@ const Index = () => {
                   col: book.location.column || 0,
                 }}
                 setSelectedCell={() => {}}
-                row={book.location.shelf === "1" ? 3 : 4}
-                col={book.location.shelf === "1" ? 5 : 6}
+                row={getShelf(book.location.shelf).rows}
+                col={getShelf(book.location.shelf).columns}
               />
             </div>
           </div>
