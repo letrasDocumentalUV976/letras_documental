@@ -16,6 +16,7 @@ import { useParams, useRouter } from "next/navigation";
 import Location from "@/component/Location/Location";
 import clsx from "clsx";
 import { Shelf } from "@/types";
+import { SHELVES, getShelf } from "@/constants/shelves";
 import { IoArrowBack } from "react-icons/io5";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import {
@@ -200,6 +201,8 @@ const AgregarTexto = () => {
     if (loansStatus === "idle") dispatch(fetchLoans());
   }, [id, booksStatus, loansStatus, dispatch]);
 
+  const currentShelf = getShelf(shelfSelected);
+
   const isLoaned = Boolean(
     id &&
       loans.some((loan) => loan.book.id === id && loan.status === "Loaned")
@@ -338,38 +341,36 @@ const AgregarTexto = () => {
               Ubicación física
             </p>
             <div className="flex gap-6 border-b border-gray-200">
-              <button
-                type="button"
-                onClick={() => setShelfSelected("1")}
-                className={clsx(
-                  "-mb-px border-b-2 pb-2 text-sm font-medium transition-colors",
-                  shelfSelected === "1"
-                    ? "border-primary text-primary"
-                    : "border-transparent text-gray-500 hover:text-gray-700"
-                )}
-              >
-                Repisa 1
-              </button>
-              <button
-                type="button"
-                onClick={() => setShelfSelected("2")}
-                className={clsx(
-                  "-mb-px border-b-2 pb-2 text-sm font-medium transition-colors",
-                  shelfSelected === "2"
-                    ? "border-primary text-primary"
-                    : "border-transparent text-gray-500 hover:text-gray-700"
-                )}
-              >
-                Repisa 2
-              </button>
+              {SHELVES.map((shelf) => (
+                <button
+                  key={shelf.id}
+                  type="button"
+                  onClick={() => {
+                    setShelfSelected(shelf.id);
+                    setSelectedCell(
+                      shelf.rows * shelf.columns === 1
+                        ? { col: 0, row: 0 }
+                        : null
+                    );
+                  }}
+                  className={clsx(
+                    "-mb-px border-b-2 pb-2 text-sm font-medium transition-colors",
+                    shelfSelected === shelf.id
+                      ? "border-primary text-primary"
+                      : "border-transparent text-gray-500 hover:text-gray-700"
+                  )}
+                >
+                  {shelf.label}
+                </button>
+              ))}
             </div>
 
             <div className="overflow-x-auto">
               <Location
                 selectedCell={selectedCell}
                 setSelectedCell={setSelectedCell}
-                row={shelfSelected === "1" ? 3 : 4}
-                col={shelfSelected === "1" ? 5 : 6}
+                row={currentShelf.rows}
+                col={currentShelf.columns}
               />
             </div>
             {errors.location && (

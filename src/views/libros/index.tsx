@@ -1,6 +1,7 @@
 "use client";
 
 import CardBook from "@/component/CardBook";
+import { SHELF_OPTIONS } from "@/constants/shelves";
 import LinkButton from "@/component/LinkButton/LinkButton";
 import TextField from "@/component/TextField/TextField";
 import SelectField from "@/component/SelectField/SelectField";
@@ -43,10 +44,7 @@ const Index = () => {
     if (loansStatus === "idle") dispatch(fetchLoans());
   }, [dispatch, setValue, booksStatus, loansStatus]);
 
-  const shelfOptions = [
-    { value: "1", label: "Repisa 1" },
-    { value: "2", label: "Repisa 2" },
-  ];
+  const shelfOptions = SHELF_OPTIONS;
 
   const search = watch("search") || "";
   const shelfFilter = watch("shelf") || "";

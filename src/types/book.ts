@@ -1,6 +1,7 @@
 import { CreateInput, FirestoreId } from "./common";
+import type { ShelfId } from "@/constants/shelves";
 
-export type Shelf = "1" | "2";
+export type Shelf = ShelfId;
 
 export interface BookLocation {
   column?: number;
