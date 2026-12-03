@@ -87,6 +87,7 @@ const Index = () => {
             <CardMovie
               key={movie.id}
               movie={movie}
+              href={`/videos/${movie.id}?from=movies`}
               actions={
                 <>
                   <button

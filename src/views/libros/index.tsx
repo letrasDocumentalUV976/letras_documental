@@ -125,6 +125,7 @@ const Index = () => {
               <CardBook
                 key={book.id}
                 book={book}
+                href={`/library/${book.id}?from=books`}
                 unavailable={isLoaned}
                 actions={
                   <>
