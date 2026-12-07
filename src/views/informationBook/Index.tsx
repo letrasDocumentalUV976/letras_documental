@@ -2,15 +2,14 @@
 
 import { getShelf } from "@/constants/shelves";
 import Location from "@/component/Location/Location";
-import { fetchBooks, selectBooks, useV1Dispatch, useV1Selector } from "@/store";
-import { Book } from "@/types";
 import { parseTypeTags } from "@/utils/Utils";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { IoArrowBack } from "react-icons/io5";
 import Loading from "@/component/Loader/Loader";
+import { useGetBookQuery } from "@/store";
+import { skipToken } from "@reduxjs/toolkit/query";
 
 interface IndexProps {
   backHref?: string;
@@ -21,30 +20,9 @@ const Index = ({
   backHref = "/library",
   backLabel = "Volver a Biblioteca",
 }: IndexProps) => {
-  const dispatch = useV1Dispatch();
-  const books = useV1Selector(selectBooks);
   const params = useParams();
-  const { id } = params;
-  const [book, setBook] = useState<Book | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (books.length > 0) {
-      const found = books.find((item) => item.id === id);
-      if (found) {
-        setBook(found);
-      }
-      setIsLoading(false);
-    } else {
-      dispatch(fetchBooks())
-        .unwrap()
-        .then((items) => {
-          const found = items.find((item) => item.id === id);
-          if (found) setBook(found);
-        })
-        .finally(() => setIsLoading(false));
-    }
-  }, [id, books, dispatch]);
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const { data: book, isLoading } = useGetBookQuery(id ?? skipToken);
 
   if (isLoading) {
     return <Loading />;

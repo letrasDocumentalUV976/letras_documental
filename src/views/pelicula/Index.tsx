@@ -4,41 +4,26 @@ import CardMovie from "@/component/CardMovie";
 import LinkButton from "@/component/LinkButton/LinkButton";
 import TextField from "@/component/TextField/TextField";
 import { Movie } from "@/types";
-import {
-  deleteMovie,
-  fetchMovies,
-  selectMovies,
-  selectMoviesStatus,
-  useV1Dispatch,
-  useV1Selector,
-} from "@/store";
+import { deleteMovie, useV1Dispatch } from "@/store";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import React, { useState } from "react";
 import toast from "react-hot-toast";
 import { MdModeEditOutline, MdDelete } from "react-icons/md";
 import Loading from "@/component/Loader/Loader";
 import Empty from "@/component/Empty/Empty";
 import ConfirmModal from "@/component/ConfirmModal/ConfirmModal";
+import Pagination from "@/component/Pagination/Pagination";
+import { usePaginatedMovies } from "@/hooks/usePaginatedMovies";
 
 const Index = () => {
   const dispatch = useV1Dispatch();
-  const movies = useV1Selector(selectMovies);
-  const moviesStatus = useV1Selector(selectMoviesStatus);
+  const { data, isLoading, register, search, goToPage } =
+    usePaginatedMovies();
   const router = useRouter();
-  const { register, watch, setValue } = useForm();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Movie | null>(null);
 
-  useEffect(() => {
-    setValue("search", "");
-    if (moviesStatus === "idle") dispatch(fetchMovies());
-  }, [dispatch, setValue, moviesStatus]);
-
-  const search = watch("search") || "";
-  const filteredMovies = movies.filter((movie: Movie) =>
-    movie.title?.toLowerCase().includes(search.toLowerCase())
-  );
+  const movies = data?.items ?? [];
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
@@ -59,8 +44,6 @@ const Index = () => {
       });
   };
 
-  if (moviesStatus === "loading" || moviesStatus === "idle")
-    return <Loading />;
 
   return (
     <div className="mx-auto w-full max-w-7xl">
@@ -71,7 +54,7 @@ const Index = () => {
             <TextField
               label="Búsqueda"
               placeholder="Buscar por título..."
-              value={watch("search")}
+              value={search}
               type="text"
               isLabel={false}
               {...register("search")}
@@ -81,9 +64,11 @@ const Index = () => {
         </div>
       </div>
 
-      {filteredMovies.length > 0 ? (
+      {isLoading ? (
+        <Loading />
+      ) : movies.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredMovies.map((movie: Movie) => (
+          {movies.map((movie: Movie) => (
             <CardMovie
               key={movie.id}
               movie={movie}
@@ -112,6 +97,16 @@ const Index = () => {
         </div>
       ) : (
         <Empty />
+      )}
+
+      {!isLoading && data && (
+        <Pagination
+          currentPage={data.page}
+          totalPages={data.totalPages}
+          totalItems={data.total}
+          pageSize={data.limit}
+          onPageChange={goToPage}
+        />
       )}
 
       <ConfirmModal

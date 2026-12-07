@@ -8,10 +8,7 @@ import SelectField from "@/component/SelectField/SelectField";
 import { Book } from "@/types";
 import {
   deleteBook,
-  fetchBooks,
   fetchLoans,
-  selectBooks,
-  selectBooksStatus,
   selectLoans,
   selectLoansStatus,
   useV1Dispatch,
@@ -19,42 +16,30 @@ import {
 } from "@/store";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { MdModeEditOutline, MdDelete } from "react-icons/md";
 import Loading from "@/component/Loader/Loader";
 import Empty from "@/component/Empty/Empty";
 import ConfirmModal from "@/component/ConfirmModal/ConfirmModal";
+import Pagination from "@/component/Pagination/Pagination";
+import { usePaginatedBooks } from "@/hooks/usePaginatedBooks";
 
 const Index = () => {
   const dispatch = useV1Dispatch();
-  const books = useV1Selector(selectBooks);
-  const booksStatus = useV1Selector(selectBooksStatus);
+  const { data, isLoading, register, search, goToPage } =
+    usePaginatedBooks();
   const loans = useV1Selector(selectLoans);
   const loansStatus = useV1Selector(selectLoansStatus);
   const router = useRouter();
-  const { register, watch, setValue } = useForm();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Book | null>(null);
 
-  useEffect(() => {
-    setValue("search", "");
-    setValue("shelf", "");
-    if (booksStatus === "idle") dispatch(fetchBooks());
-    if (loansStatus === "idle") dispatch(fetchLoans());
-  }, [dispatch, setValue, booksStatus, loansStatus]);
-
   const shelfOptions = SHELF_OPTIONS;
+  const books = data?.items ?? [];
 
-  const search = watch("search") || "";
-  const shelfFilter = watch("shelf") || "";
-  const filteredBooks = books.filter((book: Book) => {
-    const matchesSearch = book.title
-      ?.toLowerCase()
-      .includes(search.toLowerCase());
-    const matchesShelf = !shelfFilter || book.location?.shelf === shelfFilter;
-    return matchesSearch && matchesShelf;
-  });
+  useEffect(() => {
+    if (loansStatus === "idle") dispatch(fetchLoans());
+  }, [dispatch, loansStatus]);
 
   const loanedBookIds = useMemo(
     () =>
@@ -89,8 +74,6 @@ const Index = () => {
       });
   };
 
-  if (booksStatus === "loading" || booksStatus === "idle") return <Loading />;
-
   return (
     <div className="mx-auto w-full max-w-7xl">
       <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -100,7 +83,7 @@ const Index = () => {
             <TextField
               label="Búsqueda"
               placeholder="Buscar por título..."
-              value={watch("search")}
+              value={search}
               type="text"
               isLabel={false}
               {...register("search")}
@@ -117,9 +100,11 @@ const Index = () => {
         </div>
       </div>
 
-      {filteredBooks.length > 0 ? (
+      {isLoading ? (
+        <Loading />
+      ) : books.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredBooks.map((book: Book) => {
+          {books.map((book: Book) => {
             const isLoaned = loanedBookIds.has(book.id);
             return (
               <CardBook
@@ -163,6 +148,16 @@ const Index = () => {
         </div>
       ) : (
         <Empty />
+      )}
+
+      {!isLoading && data && (
+        <Pagination
+          currentPage={data.page}
+          totalPages={data.totalPages}
+          totalItems={data.total}
+          pageSize={data.limit}
+          onPageChange={goToPage}
+        />
       )}
 
       <ConfirmModal
