@@ -6,9 +6,11 @@ import TextField from "@/component/TextField/TextField";
 import { Movie } from "@/types";
 import {
   deleteMovie,
-  fetchMovies,
-  selectMovies,
-  selectMoviesStatus,
+  fetchMoviesPage,
+  selectMoviesPage,
+  selectMoviesPageStatus,
+  selectMoviesQuery,
+  setMoviesQuery,
   useV1Dispatch,
   useV1Selector,
 } from "@/store";
@@ -20,25 +22,44 @@ import { MdModeEditOutline, MdDelete } from "react-icons/md";
 import Loading from "@/component/Loader/Loader";
 import Empty from "@/component/Empty/Empty";
 import ConfirmModal from "@/component/ConfirmModal/ConfirmModal";
+import Pagination from "@/component/Pagination/Pagination";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 const Index = () => {
   const dispatch = useV1Dispatch();
-  const movies = useV1Selector(selectMovies);
-  const moviesStatus = useV1Selector(selectMoviesStatus);
+  const moviesPage = useV1Selector(selectMoviesPage);
+  const moviesStatus = useV1Selector(selectMoviesPageStatus);
+  const query = useV1Selector(selectMoviesQuery);
   const router = useRouter();
-  const { register, watch, setValue } = useForm();
+  // La búsqueda se restaura desde el store para conservar página y filtro
+  // al volver desde el detalle o la edición de una película.
+  const { register, watch } = useForm({
+    defaultValues: { search: query.search },
+  });
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Movie | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const search = watch("search") ?? "";
+  const debouncedSearch = useDebouncedValue(search.trim());
+
+  // Cambiar la búsqueda siempre regresa a la primera página.
+  useEffect(() => {
+    if (debouncedSearch === query.search) return;
+    dispatch(setMoviesQuery({ search: debouncedSearch, page: 1 }));
+  }, [dispatch, debouncedSearch, query.search]);
 
   useEffect(() => {
-    setValue("search", "");
-    if (moviesStatus === "idle") dispatch(fetchMovies());
-  }, [dispatch, setValue, moviesStatus]);
+    const request = dispatch(fetchMoviesPage(query));
+    return () => request.abort();
+  }, [dispatch, query, reloadKey]);
 
-  const search = watch("search") || "";
-  const filteredMovies = movies.filter((movie: Movie) =>
-    movie.title?.toLowerCase().includes(search.toLowerCase())
-  );
+  const movies = moviesPage.items;
+
+  const handlePageChange = (page: number) => {
+    dispatch(setMoviesQuery({ page }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
@@ -49,6 +70,8 @@ const Index = () => {
       .unwrap()
       .then(() => {
         toast.success("Película eliminada correctamente");
+        // Recarga la página actual para rellenar el hueco de la película eliminada.
+        setReloadKey((key) => key + 1);
       })
       .catch(() => {
         toast.error("Error al eliminar la película");
@@ -59,8 +82,7 @@ const Index = () => {
       });
   };
 
-  if (moviesStatus === "loading" || moviesStatus === "idle")
-    return <Loading />;
+  const isLoading = moviesStatus === "loading" || moviesStatus === "idle";
 
   return (
     <div className="mx-auto w-full max-w-7xl">
@@ -71,7 +93,7 @@ const Index = () => {
             <TextField
               label="Búsqueda"
               placeholder="Buscar por título..."
-              value={watch("search")}
+              value={search}
               type="text"
               isLabel={false}
               {...register("search")}
@@ -81,9 +103,11 @@ const Index = () => {
         </div>
       </div>
 
-      {filteredMovies.length > 0 ? (
+      {isLoading ? (
+        <Loading />
+      ) : movies.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredMovies.map((movie: Movie) => (
+          {movies.map((movie: Movie) => (
             <CardMovie
               key={movie.id}
               movie={movie}
@@ -112,6 +136,16 @@ const Index = () => {
         </div>
       ) : (
         <Empty />
+      )}
+
+      {!isLoading && (
+        <Pagination
+          currentPage={moviesPage.page}
+          totalPages={moviesPage.totalPages}
+          totalItems={moviesPage.total}
+          pageSize={moviesPage.limit}
+          onPageChange={handlePageChange}
+        />
       )}
 
       <ConfirmModal
