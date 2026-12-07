@@ -133,6 +133,15 @@ const booksSlice = createSlice({
         if (index !== -1) {
           state.items[index] = { ...state.items[index], ...input };
         }
+        const pagedIndex = state.paged.data.items.findIndex(
+          (book) => book.id === id
+        );
+        if (pagedIndex !== -1) {
+          state.paged.data.items[pagedIndex] = {
+            ...state.paged.data.items[pagedIndex],
+            ...input,
+          };
+        }
       })
       .addCase(deleteBook.fulfilled, (state, action: PayloadAction<string>) => {
         state.items = state.items.filter((book) => book.id !== action.payload);
@@ -156,3 +165,14 @@ export const selectBooksPageStatus = (state: { booksV1: BooksState }) =>
   state.booksV1.paged.status;
 export const selectBooksQuery = (state: { booksV1: BooksState }) =>
   state.booksV1.paged.query;
+
+// Busca el registro entre lo que ya se descargó (colección completa o página
+// actual) para no volver a pedirlo al abrir su detalle o edición.
+export const selectCachedBook = (
+  state: { booksV1: BooksState },
+  id: string | undefined
+) =>
+  id
+    ? state.booksV1.items.find((book) => book.id === id) ??
+      state.booksV1.paged.data.items.find((book) => book.id === id)
+    : undefined;

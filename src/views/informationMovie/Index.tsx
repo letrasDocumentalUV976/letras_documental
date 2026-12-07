@@ -1,19 +1,12 @@
 "use client";
 
 import Loading from "@/component/Loader/Loader";
-import {
-  fetchMovies,
-  selectMovies,
-  selectMoviesStatus,
-  useV1Dispatch,
-  useV1Selector,
-} from "@/store";
 import { Movie } from "@/types";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect } from "react";
 import { IoArrowBack } from "react-icons/io5";
+import { useMovieById } from "@/hooks/useMovieById";
 
 const typeLabels: Record<Movie["type"], string> = {
   original: "Original",
@@ -30,21 +23,13 @@ const Index = ({
   backHref = "/videos",
   backLabel = "Volver a Videoteca",
 }: IndexProps) => {
-  const dispatch = useV1Dispatch();
-  const movies = useV1Selector(selectMovies);
-  const moviesStatus = useV1Selector(selectMoviesStatus);
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const { movie, isLoading } = useMovieById(id);
 
-  useEffect(() => {
-    if (moviesStatus === "idle") dispatch(fetchMovies());
-  }, [moviesStatus, dispatch]);
-
-  if (moviesStatus === "idle" || moviesStatus === "loading") {
+  if (isLoading) {
     return <Loading />;
   }
-
-  const movie = movies.find((item) => item.id === id);
 
   const details: { label: string; value?: string }[] = movie
     ? [

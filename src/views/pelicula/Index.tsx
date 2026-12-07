@@ -4,62 +4,26 @@ import CardMovie from "@/component/CardMovie";
 import LinkButton from "@/component/LinkButton/LinkButton";
 import TextField from "@/component/TextField/TextField";
 import { Movie } from "@/types";
-import {
-  deleteMovie,
-  fetchMoviesPage,
-  selectMoviesPage,
-  selectMoviesPageStatus,
-  selectMoviesQuery,
-  setMoviesQuery,
-  useV1Dispatch,
-  useV1Selector,
-} from "@/store";
+import { deleteMovie, useV1Dispatch } from "@/store";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import React, { useState } from "react";
 import toast from "react-hot-toast";
 import { MdModeEditOutline, MdDelete } from "react-icons/md";
 import Loading from "@/component/Loader/Loader";
 import Empty from "@/component/Empty/Empty";
 import ConfirmModal from "@/component/ConfirmModal/ConfirmModal";
 import Pagination from "@/component/Pagination/Pagination";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { usePaginatedMovies } from "@/hooks/usePaginatedMovies";
 
 const Index = () => {
   const dispatch = useV1Dispatch();
-  const moviesPage = useV1Selector(selectMoviesPage);
-  const moviesStatus = useV1Selector(selectMoviesPageStatus);
-  const query = useV1Selector(selectMoviesQuery);
+  const { moviesPage, isLoading, register, search, goToPage, reload } =
+    usePaginatedMovies();
   const router = useRouter();
-  // La búsqueda se restaura desde el store para conservar página y filtro
-  // al volver desde el detalle o la edición de una película.
-  const { register, watch } = useForm({
-    defaultValues: { search: query.search },
-  });
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Movie | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  const search = watch("search") ?? "";
-  const debouncedSearch = useDebouncedValue(search.trim());
-
-  // Cambiar la búsqueda siempre regresa a la primera página.
-  useEffect(() => {
-    if (debouncedSearch === query.search) return;
-    dispatch(setMoviesQuery({ search: debouncedSearch, page: 1 }));
-  }, [dispatch, debouncedSearch, query.search]);
-
-  useEffect(() => {
-    const request = dispatch(fetchMoviesPage(query));
-    return () => request.abort();
-  }, [dispatch, query, reloadKey]);
 
   const movies = moviesPage.items;
-
-  const handlePageChange = (page: number) => {
-    dispatch(setMoviesQuery({ page }));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
@@ -71,7 +35,7 @@ const Index = () => {
       .then(() => {
         toast.success("Película eliminada correctamente");
         // Recarga la página actual para rellenar el hueco de la película eliminada.
-        setReloadKey((key) => key + 1);
+        reload();
       })
       .catch(() => {
         toast.error("Error al eliminar la película");
@@ -82,7 +46,6 @@ const Index = () => {
       });
   };
 
-  const isLoading = moviesStatus === "loading" || moviesStatus === "idle";
 
   return (
     <div className="mx-auto w-full max-w-7xl">
@@ -144,7 +107,7 @@ const Index = () => {
           totalPages={moviesPage.totalPages}
           totalItems={moviesPage.total}
           pageSize={moviesPage.limit}
-          onPageChange={handlePageChange}
+          onPageChange={goToPage}
         />
       )}
 

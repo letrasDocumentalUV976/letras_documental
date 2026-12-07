@@ -3,37 +3,16 @@
 import CardMovie from "@/component/CardMovie";
 import TextField from "@/component/TextField/TextField";
 import { Movie } from "@/types";
-import {
-  fetchMovies,
-  selectMovies,
-  selectMoviesStatus,
-  useV1Dispatch,
-  useV1Selector,
-} from "@/store";
-import React, { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import React from "react";
 import Loading from "@/component/Loader/Loader";
 import Empty from "@/component/Empty/Empty";
+import Pagination from "@/component/Pagination/Pagination";
+import { usePaginatedMovies } from "@/hooks/usePaginatedMovies";
 
 const Index = () => {
-  const dispatch = useV1Dispatch();
-  const movies = useV1Selector(selectMovies);
-  const moviesStatus = useV1Selector(selectMoviesStatus);
-  const { register, watch, setValue } = useForm();
-
-  useEffect(() => {
-    setValue("search", "");
-    if (moviesStatus === "idle") dispatch(fetchMovies());
-  }, [dispatch, setValue, moviesStatus]);
-
-  const search = watch("search") || "";
-  const filteredMovies = movies.filter((movie: Movie) =>
-    movie.title?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  if (moviesStatus === "loading" || moviesStatus === "idle") {
-    return <Loading />;
-  }
+  const { moviesPage, isLoading, register, search, goToPage } =
+    usePaginatedMovies();
+  const movies = moviesPage.items;
 
   return (
     <div className="mx-auto w-full max-w-7xl">
@@ -43,7 +22,7 @@ const Index = () => {
           <TextField
             label="Búsqueda"
             placeholder="Buscar por título..."
-            value={watch("search")}
+            value={search}
             type="text"
             isLabel={false}
             {...register("search")}
@@ -51,9 +30,11 @@ const Index = () => {
         </div>
       </div>
 
-      {filteredMovies.length > 0 ? (
+      {isLoading ? (
+        <Loading />
+      ) : movies.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredMovies.map((movie: Movie) => (
+          {movies.map((movie: Movie) => (
             <CardMovie
               key={movie.id}
               movie={movie}
@@ -63,6 +44,16 @@ const Index = () => {
         </div>
       ) : (
         <Empty />
+      )}
+
+      {!isLoading && (
+        <Pagination
+          currentPage={moviesPage.page}
+          totalPages={moviesPage.totalPages}
+          totalItems={moviesPage.total}
+          pageSize={moviesPage.limit}
+          onPageChange={goToPage}
+        />
       )}
     </div>
   );

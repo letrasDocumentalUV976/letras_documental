@@ -25,6 +25,9 @@ export const fetchBooksPageRequest = (
   return requestJson<PaginatedResult<Book>>(`${BOOKS_ENDPOINT}?${params}`, { signal });
 };
 
+export const fetchBookByIdRequest = (id: string, signal?: AbortSignal) =>
+  requestJson<Book>(`${BOOKS_ENDPOINT}/${encodeURIComponent(id)}`, { signal });
+
 export const createBookRequest = (input: BookInput) =>
   requestJson<Book>(BOOKS_ENDPOINT, {
     method: "POST",

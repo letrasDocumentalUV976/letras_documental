@@ -19,12 +19,10 @@ import { Shelf } from "@/types";
 import { SHELVES, getShelf } from "@/constants/shelves";
 import { IoArrowBack } from "react-icons/io5";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
+import { useBookById } from "@/hooks/useBookById";
 import {
   createBook,
-  fetchBooks,
   fetchLoans,
-  selectBooks,
-  selectBooksStatus,
   selectLoans,
   selectLoansStatus,
   updateBook,
@@ -64,8 +62,6 @@ const FormField = ({
 
 const AgregarTexto = () => {
   const dispatch = useV1Dispatch();
-  const books = useV1Selector(selectBooks);
-  const booksStatus = useV1Selector(selectBooksStatus);
   const loans = useV1Selector(selectLoans);
   const loansStatus = useV1Selector(selectLoansStatus);
   const [image, setImage] = useState<string>("");
@@ -75,6 +71,7 @@ const AgregarTexto = () => {
   const router = useRouter();
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const { book } = useBookById(id);
 
   const [selectedCell, setSelectedCell] = useState<{
     col: number;
@@ -197,9 +194,8 @@ const AgregarTexto = () => {
 
   useEffect(() => {
     if (!id) return;
-    if (booksStatus === "idle") dispatch(fetchBooks());
     if (loansStatus === "idle") dispatch(fetchLoans());
-  }, [id, booksStatus, loansStatus, dispatch]);
+  }, [id, loansStatus, dispatch]);
 
   const currentShelf = getShelf(shelfSelected);
 
@@ -209,8 +205,6 @@ const AgregarTexto = () => {
   );
 
   useEffect(() => {
-    if (!id) return;
-    const book = books.find((item) => item.id === id);
     if (book) {
       reset(book);
       setImage(book.image);
@@ -220,7 +214,7 @@ const AgregarTexto = () => {
         row: book.location.row ?? 0,
       });
     }
-  }, [id, books, reset]);
+  }, [book, reset]);
 
   return (
     <div className="mx-auto w-full max-w-7xl p-5">

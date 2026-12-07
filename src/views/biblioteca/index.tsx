@@ -5,31 +5,18 @@ import { SHELF_OPTIONS } from "@/constants/shelves";
 import TextField from "@/component/TextField/TextField";
 import SelectField from "@/component/SelectField/SelectField";
 import { Book } from "@/types";
-import {
-  fetchBooks,
-  selectBooks,
-  selectBooksStatus,
-  useV1Dispatch,
-  useV1Selector,
-} from "@/store";
 import { fetchLoanedBookIdsRequest } from "@/store/api/booksApi";
 import React, { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
 import Loading from "@/component/Loader/Loader";
 import Empty from "@/component/Empty/Empty";
+import Pagination from "@/component/Pagination/Pagination";
+import { usePaginatedBooks } from "@/hooks/usePaginatedBooks";
 
 const Index = () => {
-  const dispatch = useV1Dispatch();
-  const books = useV1Selector(selectBooks);
-  const booksStatus = useV1Selector(selectBooksStatus);
+  const { booksPage, isLoading, register, search, goToPage } =
+    usePaginatedBooks();
   const [loanedIds, setLoanedIds] = useState<string[]>([]);
-  const { register, watch, setValue } = useForm();
-
-  useEffect(() => {
-    setValue("search", "");
-    setValue("shelf", "");
-    if (booksStatus === "idle") dispatch(fetchBooks());
-  }, [dispatch, setValue, booksStatus]);
+  const books = booksPage.items;
 
   useEffect(() => {
     fetchLoanedBookIdsRequest()
@@ -39,21 +26,7 @@ const Index = () => {
 
   const shelfOptions = SHELF_OPTIONS;
 
-  const search = watch("search") || "";
-  const shelfFilter = watch("shelf") || "";
-  const filteredBooks = books.filter((book: Book) => {
-    const matchesSearch = book.title
-      ?.toLowerCase()
-      .includes(search.toLowerCase());
-    const matchesShelf = !shelfFilter || book.location?.shelf === shelfFilter;
-    return matchesSearch && matchesShelf;
-  });
-
   const loanedBookIds = useMemo(() => new Set(loanedIds), [loanedIds]);
-
-  if (booksStatus === "loading" || booksStatus === "idle") {
-    return <Loading />;
-  }
 
   return (
     <div className="mx-auto w-full max-w-7xl">
@@ -64,7 +37,7 @@ const Index = () => {
             <TextField
               label="Búsqueda"
               placeholder="Buscar por título..."
-              value={watch("search")}
+              value={search}
               type="text"
               isLabel={false}
               {...register("search")}
@@ -80,9 +53,11 @@ const Index = () => {
         </div>
       </div>
 
-      {filteredBooks.length > 0 ? (
+      {isLoading ? (
+        <Loading />
+      ) : books.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredBooks.map((book: Book) => (
+          {books.map((book: Book) => (
             <CardBook
               key={book.id}
               book={book}
@@ -93,6 +68,16 @@ const Index = () => {
         </div>
       ) : (
         <Empty />
+      )}
+
+      {!isLoading && (
+        <Pagination
+          currentPage={booksPage.page}
+          totalPages={booksPage.totalPages}
+          totalItems={booksPage.total}
+          pageSize={booksPage.limit}
+          onPageChange={goToPage}
+        />
       )}
     </div>
   );

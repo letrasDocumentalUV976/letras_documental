@@ -135,6 +135,15 @@ const moviesSlice = createSlice({
         if (index !== -1) {
           state.items[index] = { ...state.items[index], ...input };
         }
+        const pagedIndex = state.paged.data.items.findIndex(
+          (movie) => movie.id === id
+        );
+        if (pagedIndex !== -1) {
+          state.paged.data.items[pagedIndex] = {
+            ...state.paged.data.items[pagedIndex],
+            ...input,
+          };
+        }
       })
       .addCase(
         deleteMovie.fulfilled,
@@ -163,3 +172,14 @@ export const selectMoviesPageStatus = (state: { moviesV1: MoviesState }) =>
   state.moviesV1.paged.status;
 export const selectMoviesQuery = (state: { moviesV1: MoviesState }) =>
   state.moviesV1.paged.query;
+
+// Busca el registro entre lo que ya se descargó (colección completa o página
+// actual) para no volver a pedirlo al abrir su detalle o edición.
+export const selectCachedMovie = (
+  state: { moviesV1: MoviesState },
+  id: string | undefined
+) =>
+  id
+    ? state.moviesV1.items.find((movie) => movie.id === id) ??
+      state.moviesV1.paged.data.items.find((movie) => movie.id === id)
+    : undefined;

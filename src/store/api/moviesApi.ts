@@ -19,6 +19,9 @@ export const fetchMoviesPageRequest = (
   return requestJson<PaginatedResult<Movie>>(`${MOVIES_ENDPOINT}?${params}`, { signal });
 };
 
+export const fetchMovieByIdRequest = (id: string, signal?: AbortSignal) =>
+  requestJson<Movie>(`${MOVIES_ENDPOINT}/${encodeURIComponent(id)}`, { signal });
+
 export const createMovieRequest = (input: MovieInput) =>
   requestJson<Movie>(MOVIES_ENDPOINT, {
     method: "POST",

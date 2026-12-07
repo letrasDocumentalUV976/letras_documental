@@ -20,13 +20,10 @@ import { IoArrowBack } from "react-icons/io5";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import {
   createMovie,
-  fetchMovies,
-  selectMovies,
-  selectMoviesStatus,
   updateMovie,
   useV1Dispatch,
-  useV1Selector,
 } from "@/store";
+import { useMovieById } from "@/hooks/useMovieById";
 
 const FormField = ({
   label,
@@ -82,14 +79,13 @@ const SelectField = ({
 
 const AgregarPelicula = () => {
   const dispatch = useV1Dispatch();
-  const movies = useV1Selector(selectMovies);
-  const moviesStatus = useV1Selector(selectMoviesStatus);
   const [image, setImage] = useState<string>("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const { movie } = useMovieById(id);
 
   const {
     register,
@@ -190,19 +186,11 @@ const AgregarPelicula = () => {
   };
 
   useEffect(() => {
-    if (id && moviesStatus === "idle") {
-      dispatch(fetchMovies());
-    }
-  }, [id, moviesStatus, dispatch]);
-
-  useEffect(() => {
-    if (!id) return;
-    const movie = movies.find((item) => item.id === id);
     if (movie) {
       reset(movie);
       setImage(movie.image);
     }
-  }, [id, movies, reset]);
+  }, [movie, reset]);
 
   return (
     <div className="mx-auto w-full max-w-7xl p-5">
