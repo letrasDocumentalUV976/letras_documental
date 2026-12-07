@@ -1,6 +1,6 @@
 import { PaginatedResult } from "@/types";
 
-export const DEFAULT_PAGE_SIZE = 12;
+export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 48;
 
 const toPositiveInt = (value: string | null, fallback: number) => {
