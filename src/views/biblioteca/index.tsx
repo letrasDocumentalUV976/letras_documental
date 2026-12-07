@@ -13,10 +13,10 @@ import Pagination from "@/component/Pagination/Pagination";
 import { usePaginatedBooks } from "@/hooks/usePaginatedBooks";
 
 const Index = () => {
-  const { booksPage, isLoading, register, search, goToPage } =
+  const { data, isLoading, register, search, goToPage } =
     usePaginatedBooks();
   const [loanedIds, setLoanedIds] = useState<string[]>([]);
-  const books = booksPage.items;
+  const books = data?.items ?? [];
 
   useEffect(() => {
     fetchLoanedBookIdsRequest()
@@ -70,12 +70,12 @@ const Index = () => {
         <Empty />
       )}
 
-      {!isLoading && (
+      {!isLoading && data && (
         <Pagination
-          currentPage={booksPage.page}
-          totalPages={booksPage.totalPages}
-          totalItems={booksPage.total}
-          pageSize={booksPage.limit}
+          currentPage={data.page}
+          totalPages={data.totalPages}
+          totalItems={data.total}
+          pageSize={data.limit}
           onPageChange={goToPage}
         />
       )}

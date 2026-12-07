@@ -19,13 +19,14 @@ import { Shelf } from "@/types";
 import { SHELVES, getShelf } from "@/constants/shelves";
 import { IoArrowBack } from "react-icons/io5";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
-import { useBookById } from "@/hooks/useBookById";
+import { skipToken } from "@reduxjs/toolkit/query";
 import {
   createBook,
   fetchLoans,
   selectLoans,
   selectLoansStatus,
   updateBook,
+  useGetBookQuery,
   useV1Dispatch,
   useV1Selector,
 } from "@/store";
@@ -71,7 +72,7 @@ const AgregarTexto = () => {
   const router = useRouter();
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const { book } = useBookById(id);
+  const { data: book } = useGetBookQuery(id ?? skipToken);
 
   const [selectedCell, setSelectedCell] = useState<{
     col: number;

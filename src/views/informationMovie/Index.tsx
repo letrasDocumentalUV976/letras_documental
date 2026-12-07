@@ -6,7 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { IoArrowBack } from "react-icons/io5";
-import { useMovieById } from "@/hooks/useMovieById";
+import { useGetMovieQuery } from "@/store";
+import { skipToken } from "@reduxjs/toolkit/query";
 
 const typeLabels: Record<Movie["type"], string> = {
   original: "Original",
@@ -25,7 +26,7 @@ const Index = ({
 }: IndexProps) => {
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const { movie, isLoading } = useMovieById(id);
+  const { data: movie, isLoading } = useGetMovieQuery(id ?? skipToken);
 
   if (isLoading) {
     return <Loading />;

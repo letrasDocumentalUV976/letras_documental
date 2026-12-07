@@ -1,55 +1,34 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { Book, BookInput, PaginatedResult } from "@/types";
-import { DEFAULT_PAGE_SIZE } from "@/utils/pagination";
+import { Book, BookInput } from "@/types";
 import {
   createBookRequest,
   deleteBookRequest,
-  fetchBooksPageRequest,
   fetchBooksRequest,
   updateBookRequest,
 } from "../api/booksApi";
 import { RequestStatus } from "../requestStatus";
+import { catalogApi } from "../api/catalogApi";
 
-export interface BooksQuery {
+// Página y filtros del listado paginado: se guardan aquí para conservarlos
+// al volver desde el detalle o la edición.
+export interface BooksListQuery {
   page: number;
   search: string;
   shelf: string;
-}
-
-// Estado de la vista paginada: se guarda aparte de `items` (colección completa)
-// para no romper las vistas que aún necesitan todos los registros.
-export interface BooksPageState {
-  data: PaginatedResult<Book>;
-  query: BooksQuery;
-  status: RequestStatus;
-  error: string | null;
-  requestId: string | null;
 }
 
 export interface BooksState {
   items: Book[];
   status: RequestStatus;
   error: string | null;
-  paged: BooksPageState;
+  listQuery: BooksListQuery;
 }
 
 const initialState: BooksState = {
   items: [],
   status: "idle",
   error: null,
-  paged: {
-    data: {
-      items: [],
-      page: 1,
-      limit: DEFAULT_PAGE_SIZE,
-      total: 0,
-      totalPages: 1,
-    },
-    query: { page: 1, search: "", shelf: "" },
-    status: "idle",
-    error: null,
-    requestId: null,
-  },
+  listQuery: { page: 1, search: "", shelf: "" },
 };
 
 export const fetchBooks = createAsyncThunk<Book[]>(
@@ -57,29 +36,33 @@ export const fetchBooks = createAsyncThunk<Book[]>(
   () => fetchBooksRequest()
 );
 
-export const fetchBooksPage = createAsyncThunk<PaginatedResult<Book>, BooksQuery>(
-  "booksV1/fetchPage",
-  (query, { signal }) =>
-    fetchBooksPageRequest({ ...query, limit: DEFAULT_PAGE_SIZE }, signal)
-);
+// Las escrituras invalidan la caché de RTK Query para que listados y
+// detalles se vuelvan a pedir actualizados.
+const invalidateBooks = catalogApi.util.invalidateTags(["Book"]);
 
 export const createBook = createAsyncThunk<Book, BookInput>(
   "booksV1/create",
-  (input) => createBookRequest(input)
+  async (input, { dispatch }) => {
+    const book = await createBookRequest(input);
+    dispatch(invalidateBooks);
+    return book;
+  }
 );
 
 export const updateBook = createAsyncThunk<
   { id: string; input: Partial<BookInput> },
   { id: string; input: Partial<BookInput> }
->("booksV1/update", async ({ id, input }) => {
+>("booksV1/update", async ({ id, input }, { dispatch }) => {
   await updateBookRequest(id, input);
+  dispatch(invalidateBooks);
   return { id, input };
 });
 
 export const deleteBook = createAsyncThunk<string, string>(
   "booksV1/delete",
-  async (id) => {
+  async (id, { dispatch }) => {
     await deleteBookRequest(id);
+    dispatch(invalidateBooks);
     return id;
   }
 );
@@ -88,30 +71,12 @@ const booksSlice = createSlice({
   name: "booksV1",
   initialState,
   reducers: {
-    setBooksQuery: (state, action: PayloadAction<Partial<BooksQuery>>) => {
-      state.paged.query = { ...state.paged.query, ...action.payload };
+    setBooksListQuery: (state, action: PayloadAction<Partial<BooksListQuery>>) => {
+      state.listQuery = { ...state.listQuery, ...action.payload };
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchBooksPage.pending, (state, action) => {
-        state.paged.status = "loading";
-        state.paged.error = null;
-        state.paged.requestId = action.meta.requestId;
-      })
-      .addCase(fetchBooksPage.fulfilled, (state, action) => {
-        // Solo se acepta la respuesta más reciente (búsquedas rápidas).
-        if (state.paged.requestId !== action.meta.requestId) return;
-        state.paged.status = "succeeded";
-        state.paged.data = action.payload;
-        state.paged.query.page = action.payload.page;
-      })
-      .addCase(fetchBooksPage.rejected, (state, action) => {
-        if (state.paged.requestId !== action.meta.requestId) return;
-        if (action.meta.aborted) return;
-        state.paged.status = "failed";
-        state.paged.error = action.error.message ?? "Failed to fetch books";
-      })
       .addCase(fetchBooks.pending, (state) => {
         state.status = "loading";
         state.error = null;
@@ -125,6 +90,7 @@ const booksSlice = createSlice({
         state.error = action.error.message ?? "Failed to fetch books";
       })
       .addCase(createBook.fulfilled, (state, action: PayloadAction<Book>) => {
+        // Solo si la colección completa ya estaba cargada.
         if (state.status === "succeeded") state.items.push(action.payload);
       })
       .addCase(updateBook.fulfilled, (state, action) => {
@@ -133,15 +99,6 @@ const booksSlice = createSlice({
         if (index !== -1) {
           state.items[index] = { ...state.items[index], ...input };
         }
-        const pagedIndex = state.paged.data.items.findIndex(
-          (book) => book.id === id
-        );
-        if (pagedIndex !== -1) {
-          state.paged.data.items[pagedIndex] = {
-            ...state.paged.data.items[pagedIndex],
-            ...input,
-          };
-        }
       })
       .addCase(deleteBook.fulfilled, (state, action: PayloadAction<string>) => {
         state.items = state.items.filter((book) => book.id !== action.payload);
@@ -149,7 +106,7 @@ const booksSlice = createSlice({
   },
 });
 
-export const { setBooksQuery } = booksSlice.actions;
+export const { setBooksListQuery } = booksSlice.actions;
 
 export default booksSlice.reducer;
 
@@ -159,20 +116,5 @@ export const selectBooksStatus = (state: { booksV1: BooksState }) =>
   state.booksV1.status;
 export const selectBooksError = (state: { booksV1: BooksState }) =>
   state.booksV1.error;
-export const selectBooksPage = (state: { booksV1: BooksState }) =>
-  state.booksV1.paged.data;
-export const selectBooksPageStatus = (state: { booksV1: BooksState }) =>
-  state.booksV1.paged.status;
-export const selectBooksQuery = (state: { booksV1: BooksState }) =>
-  state.booksV1.paged.query;
-
-// Busca el registro entre lo que ya se descargó (colección completa o página
-// actual) para no volver a pedirlo al abrir su detalle o edición.
-export const selectCachedBook = (
-  state: { booksV1: BooksState },
-  id: string | undefined
-) =>
-  id
-    ? state.booksV1.items.find((book) => book.id === id) ??
-      state.booksV1.paged.data.items.find((book) => book.id === id)
-    : undefined;
+export const selectBooksListQuery = (state: { booksV1: BooksState }) =>
+  state.booksV1.listQuery;

@@ -8,7 +8,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { IoArrowBack } from "react-icons/io5";
 import Loading from "@/component/Loader/Loader";
-import { useBookById } from "@/hooks/useBookById";
+import { useGetBookQuery } from "@/store";
+import { skipToken } from "@reduxjs/toolkit/query";
 
 interface IndexProps {
   backHref?: string;
@@ -21,7 +22,7 @@ const Index = ({
 }: IndexProps) => {
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const { book, isLoading } = useBookById(id);
+  const { data: book, isLoading } = useGetBookQuery(id ?? skipToken);
 
   if (isLoading) {
     return <Loading />;

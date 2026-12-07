@@ -6,7 +6,6 @@ interface PaginationProps {
   totalPages: number;
   totalItems?: number;
   pageSize?: number;
-  disabled?: boolean;
   onPageChange: (page: number) => void;
 }
 
@@ -42,7 +41,6 @@ const Pagination = ({
   totalPages,
   totalItems,
   pageSize,
-  disabled = false,
   onPageChange,
 }: PaginationProps) => {
   if (totalPages <= 1) return null;
@@ -80,7 +78,7 @@ const Pagination = ({
         <button
           type="button"
           onClick={() => goTo(currentPage - 1)}
-          disabled={disabled || isFirst}
+          disabled={isFirst}
           aria-label="Página anterior"
           className={clsx(baseButton, idleButton, "gap-1 px-3")}
         >
@@ -104,7 +102,6 @@ const Pagination = ({
                 <button
                   type="button"
                   onClick={() => goTo(item)}
-                  disabled={disabled}
                   aria-label={`Página ${item}`}
                   aria-current={item === currentPage ? "page" : undefined}
                   className={clsx(
@@ -133,7 +130,7 @@ const Pagination = ({
         <button
           type="button"
           onClick={() => goTo(currentPage + 1)}
-          disabled={disabled || isLast}
+          disabled={isLast}
           aria-label="Página siguiente"
           className={clsx(baseButton, idleButton, "gap-1 px-3")}
         >

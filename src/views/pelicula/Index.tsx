@@ -17,13 +17,13 @@ import { usePaginatedMovies } from "@/hooks/usePaginatedMovies";
 
 const Index = () => {
   const dispatch = useV1Dispatch();
-  const { moviesPage, isLoading, register, search, goToPage, reload } =
+  const { data, isLoading, register, search, goToPage } =
     usePaginatedMovies();
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Movie | null>(null);
 
-  const movies = moviesPage.items;
+  const movies = data?.items ?? [];
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
@@ -34,8 +34,6 @@ const Index = () => {
       .unwrap()
       .then(() => {
         toast.success("Película eliminada correctamente");
-        // Recarga la página actual para rellenar el hueco de la película eliminada.
-        reload();
       })
       .catch(() => {
         toast.error("Error al eliminar la película");
@@ -101,12 +99,12 @@ const Index = () => {
         <Empty />
       )}
 
-      {!isLoading && (
+      {!isLoading && data && (
         <Pagination
-          currentPage={moviesPage.page}
-          totalPages={moviesPage.totalPages}
-          totalItems={moviesPage.total}
-          pageSize={moviesPage.limit}
+          currentPage={data.page}
+          totalPages={data.totalPages}
+          totalItems={data.total}
+          pageSize={data.limit}
           onPageChange={goToPage}
         />
       )}

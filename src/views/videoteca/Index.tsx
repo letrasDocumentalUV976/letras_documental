@@ -10,9 +10,9 @@ import Pagination from "@/component/Pagination/Pagination";
 import { usePaginatedMovies } from "@/hooks/usePaginatedMovies";
 
 const Index = () => {
-  const { moviesPage, isLoading, register, search, goToPage } =
+  const { data, isLoading, register, search, goToPage } =
     usePaginatedMovies();
-  const movies = moviesPage.items;
+  const movies = data?.items ?? [];
 
   return (
     <div className="mx-auto w-full max-w-7xl">
@@ -46,12 +46,12 @@ const Index = () => {
         <Empty />
       )}
 
-      {!isLoading && (
+      {!isLoading && data && (
         <Pagination
-          currentPage={moviesPage.page}
-          totalPages={moviesPage.totalPages}
-          totalItems={moviesPage.total}
-          pageSize={moviesPage.limit}
+          currentPage={data.page}
+          totalPages={data.totalPages}
+          totalItems={data.total}
+          pageSize={data.limit}
           onPageChange={goToPage}
         />
       )}

@@ -23,3 +23,4 @@ export * from "./slices/moviesSlice";
 export * from "./slices/studentsSlice";
 export * from "./slices/usersSlice";
 export * from "./api/invitationsApi";
+export * from "./api/catalogApi";

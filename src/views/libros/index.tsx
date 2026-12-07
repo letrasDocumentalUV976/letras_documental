@@ -26,7 +26,7 @@ import { usePaginatedBooks } from "@/hooks/usePaginatedBooks";
 
 const Index = () => {
   const dispatch = useV1Dispatch();
-  const { booksPage, isLoading, register, search, goToPage, reload } =
+  const { data, isLoading, register, search, goToPage } =
     usePaginatedBooks();
   const loans = useV1Selector(selectLoans);
   const loansStatus = useV1Selector(selectLoansStatus);
@@ -35,7 +35,7 @@ const Index = () => {
   const [pendingDelete, setPendingDelete] = useState<Book | null>(null);
 
   const shelfOptions = SHELF_OPTIONS;
-  const books = booksPage.items;
+  const books = data?.items ?? [];
 
   useEffect(() => {
     if (loansStatus === "idle") dispatch(fetchLoans());
@@ -60,8 +60,6 @@ const Index = () => {
       .unwrap()
       .then(() => {
         toast.success("Libro eliminado correctamente");
-        // Recarga la página actual para rellenar el hueco del libro eliminado.
-        reload();
       })
       .catch((error) => {
         const message =
@@ -152,12 +150,12 @@ const Index = () => {
         <Empty />
       )}
 
-      {!isLoading && (
+      {!isLoading && data && (
         <Pagination
-          currentPage={booksPage.page}
-          totalPages={booksPage.totalPages}
-          totalItems={booksPage.total}
-          pageSize={booksPage.limit}
+          currentPage={data.page}
+          totalPages={data.totalPages}
+          totalItems={data.total}
+          pageSize={data.limit}
           onPageChange={goToPage}
         />
       )}
